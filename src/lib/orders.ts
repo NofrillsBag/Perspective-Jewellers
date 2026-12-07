@@ -7,6 +7,8 @@ export type OrderRecord = {
   number: string; date: string; email: string; name: string; shipTo: string; shippingMethod: ShippingMethod; paidWith: string;
   items: { name: string; metal: string; engraving: string; price: number }[];
   subtotal: number; discount: number; shipping: number; tax: number; total: number;
+  /** True when the payment was made in Stripe test mode (or not taken at all). Adds a short note to the email. */
+  testMode?: boolean;
 };
 /** A simulated email. Nothing is delivered anywhere: it is saved in this browser and shown in the account page. */
 export type MockEmail = { id: string; to: string; subject: string; body: string; date: string; orderNumber: string };
@@ -40,8 +42,7 @@ export function buildOrderEmail(order: OrderRecord): MockEmail {
     `Hi ${order.name.split(' ')[0] || 'there'},`,
     '',
     `Thank you for your order ${order.number} from Perspective Jewellers.`,
-    'This was a test payment: nothing was charged and nothing will ship.',
-    '',
+    ...(order.testMode ? ['This order was placed in test mode: no money was taken and nothing will ship.', ''] : ['']),
     'YOUR ORDER',
     lines,
     '',
@@ -62,7 +63,7 @@ export function buildOrderEmail(order: OrderRecord): MockEmail {
     'With care,',
     'Perspective Jewellers',
   ].join('\n');
-  return { id: `${order.number}-email`, to: order.email, subject: `Order ${order.number} confirmed (test purchase)`, body, date: order.date, orderNumber: order.number };
+  return { id: `${order.number}-email`, to: order.email, subject: `Order ${order.number} confirmed${order.testMode ? ' (test mode)' : ''}`, body, date: order.date, orderNumber: order.number };
 }
 
 /** Saves the order and its confirmation email. Returns the email so the page can show it. */

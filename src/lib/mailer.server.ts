@@ -1,5 +1,5 @@
 // Server only. Sends the order confirmation through Gmail (SMTP). Never import this from browser code:
-// it is loaded with a dynamic import inside the server function in mailer.functions.ts.
+// it is only imported by stripe.server.ts, which itself is only loaded on the server.
 import nodemailer from 'nodemailer';
 import { buildOrderEmail } from '@/lib/orders';
 import { buildTrustedOrder, renderOrderHtml, type EmailResult, type OrderEmailInput } from '@/lib/order-email';

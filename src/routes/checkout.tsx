@@ -6,16 +6,16 @@ import { SiteShell } from '@/components/site-shell';
 import { ENGRAVING_PRICE, EXPRESS_SHIPPING, TAX_RATE, getProduct, metalLabel } from '@/lib/products';
 import { useShop } from '@/lib/shop';
 import { SHIPPING } from '@/lib/policies';
-import { computeTotals, PROMOS } from '@/lib/pricing';
-import { sendOrderEmail } from '@/lib/mailer.functions';
+import { computeTotals } from '@/lib/pricing';
+import { confirmCheckout, createCheckoutSession } from '@/lib/stripe.functions';
 import { AddressMap } from '@/components/address-map';
-import { bagToLines, money, saveOrderWithEmail, type MockEmail, type OrderRecord } from '@/lib/orders';
+import { bagToLines, money, readEmails, readOrders, saveOrderWithEmail, type MockEmail, type OrderRecord } from '@/lib/orders';
 import { productDescriptions } from '@/lib/viewer-accessibility';
 
 export const Route = createFileRoute('/checkout')({
   head: () => ({ meta: [
     { title: 'Checkout — Perspective Jewellers' },
-    { name: 'description', content: 'Demo checkout for the Perspective Jewellers concept storefront. No real payment is taken.' },
+    { name: 'description', content: 'Checkout for Perspective Jewellers. Pay securely by card with Stripe.' },
     { property: 'og:title', content: 'Checkout — Perspective Jewellers' },
     { name: 'robots', content: 'noindex' },
   ] }),
@@ -24,15 +24,15 @@ export const Route = createFileRoute('/checkout')({
 
 type Fields = {
   email: string; name: string; address: string; city: string; region: string; postal: string; country: string;
-  card: string; expiry: string; cvc: string;
 };
 type Errors = Partial<Record<keyof Fields, string>>;
 type Shipping = 'standard' | 'express';
 
-const empty: Fields = { email: '', name: '', address: '', city: '', region: '', postal: '', country: 'Canada', card: '', expiry: '', cvc: '' };
+const FIELDS_KEY = 'pj-checkout-fields';
+const empty: Fields = { email: '', name: '', address: '', city: '', region: '', postal: '', country: 'Canada' };
 type EmailStatus = 'sending' | 'sent' | 'simulated' | 'failed';
 
-/** Test mode: every field only has to be filled in. Whatever is typed is accepted, and payment details are never checked. */
+/** Every delivery field only has to be filled in. Card details are entered on Stripe's own page, never here. */
 function validate(f: Fields): Errors {
   const e: Errors = {};
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) e.email = 'Enter a valid email address.';
@@ -54,28 +54,54 @@ function Checkout() {
   const [fields, setFields] = useState<Fields>(empty);
   const [errors, setErrors] = useState<Errors>({});
   const [shipping, setShipping] = useState<Shipping>('standard');
-  const [promoInput, setPromoInput] = useState('');
-  const [promo, setPromo] = useState<string | null>(null);
-  const [promoMsg, setPromoMsg] = useState('');
   const [processing, setProcessing] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [payError, setPayError] = useState('');
   const [order, setOrder] = useState<OrderRecord | null>(null);
   const [sentEmail, setSentEmail] = useState<MockEmail | null>(null);
   const [mapSignal, setMapSignal] = useState(0);
   const [emailStatus, setEmailStatus] = useState<EmailStatus>('sending');
-  const timer = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const handledReturn = useRef(false);
   // Pre-fill the name from the demo login (only if the field is still empty).
   useEffect(() => { if (user) setFields(prev => prev.name ? prev : { ...prev, name: user }); }, [user]);
   // Pre-fill the email from the login so the confirmation goes to the account.
   useEffect(() => { if (accountEmail) setFields(prev => prev.email ? prev : { ...prev, email: accountEmail }); }, [accountEmail]);
 
-  const { discount, shipping: shippingCost, tax, total } = computeTotals(subtotal, promo, shipping);
+  const { shipping: shippingCost, tax, total } = computeTotals(subtotal, null, shipping);
 
-  const applyPromo = () => {
-    const code = promoInput.trim().toUpperCase();
-    if (PROMOS[code]) { setPromo(code); setPromoMsg(`${code} applied: ${Math.round((PROMOS[code] ?? 0) * 100)}% off.`); }
-    else { setPromo(null); setPromoMsg('That code is not valid. Try DEMO10.'); }
-  };
+  // When Stripe sends the shopper back, verify the payment on the server and show the confirmation.
+  useEffect(() => {
+    if (handledReturn.current) return;
+    handledReturn.current = true;
+    const params = new URLSearchParams(window.location.search);
+    const sessionId = params.get('session_id');
+    if (params.get('canceled')) {
+      try { const saved = window.sessionStorage.getItem(FIELDS_KEY); if (saved) setFields({ ...empty, ...(JSON.parse(saved) as Partial<Fields>) }); } catch { /* ignore */ }
+      setPayError('Payment was canceled. Your bag is still here whenever you are ready.');
+      window.history.replaceState(null, '', '/checkout');
+    }
+    if (!sessionId) return;
+    setConfirming(true);
+    confirmCheckout({ data: { sessionId } })
+      .then(result => {
+        if (result.status !== 'paid') {
+          setPayError(result.status === 'unpaid' ? 'Your payment was not completed, so you have not been charged. Please try again.' : 'We could not confirm your payment right now. Please check your email for a Stripe receipt or contact us.');
+          return;
+        }
+        const placed = result.order;
+        // Reloading the page must not create a second order.
+        const known = readOrders().some(o => o.number === placed.number);
+        setSentEmail(known ? (readEmails().find(m => m.orderNumber === placed.number) ?? null) : saveOrderWithEmail(placed));
+        setOrder(placed);
+        setEmailStatus(result.email);
+        clearBag();
+        try { window.sessionStorage.removeItem(FIELDS_KEY); } catch { /* ignore */ }
+      })
+      .catch(() => setPayError('We could not confirm your payment right now. Please check your email for a Stripe receipt or contact us.'))
+      .finally(() => { setConfirming(false); window.history.replaceState(null, '', '/checkout'); window.scrollTo({ top: 0 }); });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const set = (key: keyof Fields) => (value: string) => { setFields(prev => ({ ...prev, [key]: value })); if (errors[key]) setErrors(prev => ({ ...prev, [key]: undefined })); };
   const bind = (key: keyof Fields) => ({
     id: `co-${key}`,
@@ -86,7 +112,7 @@ function Checkout() {
     onChange: (e: React.ChangeEvent<HTMLInputElement>) => set(key)(e.target.value),
   });
 
-  const submit = (event: React.FormEvent) => {
+  const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (processing || bag.length === 0) return;
     const found = validate(fields);
@@ -94,31 +120,30 @@ function Checkout() {
     const first = Object.keys(found)[0];
     if (first) { document.getElementById(`co-${first}`)?.focus(); return; }
     setProcessing(true);
-    timer.current = window.setTimeout(() => {
-      // Test gateway: every payment succeeds, whatever was typed in the card fields.
-      const placed: OrderRecord = {
-        number: `PJ-${Math.floor(100000 + Math.random() * 900000)}`,
-        date: new Date().toISOString(),
-        email: fields.email.trim().toLowerCase(),
-        name: fields.name.trim(),
-        shipTo: `${fields.address.trim()}, ${fields.city.trim()}, ${fields.region.trim()} ${fields.postal.trim()}, ${fields.country.trim()}`,
-        shippingMethod: shipping,
-        paidWith: 'Test payment',
-        items: bagToLines(bag),
-        subtotal, discount, shipping: shippingCost, tax, total,
-      };
-      setSentEmail(saveOrderWithEmail(placed));
-      setOrder(placed);
-      // Ask the server to send the real email. It recomputes prices itself, so only ids and choices are sent.
-      setEmailStatus('sending');
-      sendOrderEmail({ data: { orderNumber: placed.number, email: placed.email, name: placed.name, shipTo: placed.shipTo, shipping, promo, items: bag.map(i => ({ productId: i.productId, metal: i.metal, engraving: i.engraving })) } })
-        .then(result => setEmailStatus(result.status))
-        .catch(() => setEmailStatus('failed'));
-      clearBag();
-      setFields(prev => ({ ...prev, card: '', expiry: '', cvc: '' }));
-      setProcessing(false);
-      window.scrollTo({ top: 0 });
-    }, 1200);
+    setPayError('');
+    const details = {
+      orderNumber: `PJ-${Math.floor(100000 + Math.random() * 900000)}`,
+      email: fields.email.trim().toLowerCase(),
+      name: fields.name.trim(),
+      shipTo: `${fields.address.trim()}, ${fields.city.trim()}, ${fields.region.trim()} ${fields.postal.trim()}, ${fields.country.trim()}`,
+    };
+    try { window.sessionStorage.setItem(FIELDS_KEY, JSON.stringify(fields)); } catch { /* ignore */ }
+    try {
+      const result = await createCheckoutSession({ data: { ...details, shipping, promo: null, origin: window.location.origin, items: bag.map(i => ({ productId: i.productId, metal: i.metal, engraving: i.engraving })) } });
+      if (result.status === 'ok') { window.location.assign(result.url); return; }
+      if (result.status === 'not_configured') {
+        // No Stripe key on this server: record the order without taking payment so the site still works end to end.
+        const placed: OrderRecord = { number: details.orderNumber, date: new Date().toISOString(), email: details.email, name: details.name, shipTo: details.shipTo, shippingMethod: shipping, paidWith: 'No payment taken (payments not set up)', testMode: true, items: bagToLines(bag), subtotal, discount: 0, shipping: shippingCost, tax, total };
+        setSentEmail(saveOrderWithEmail(placed));
+        setOrder(placed);
+        setEmailStatus('simulated');
+        clearBag();
+        window.scrollTo({ top: 0 });
+      } else setPayError(result.message);
+    } catch {
+      setPayError('We could not start the payment. Please check your connection and try again.');
+    }
+    setProcessing(false);
   };
 
   if (order) {
@@ -127,20 +152,20 @@ function Checkout() {
         <main className="section checkout-page">
           <div className="confirmation">
             <CheckCircle2 className="confirmation-icon" strokeWidth={1.2} />
-            <div className="eyebrow text-primary">Order placed (demo)</div>
+            <div className="eyebrow text-primary">Order confirmed</div>
             <h1 className="page-title">Thank you{user ? `, ${user}` : ''}.</h1>
-            <p className="lead">Order <strong>{order.number}</strong> is confirmed. This was a test payment, so nothing was charged and nothing will ship.</p>
+            <p className="lead">Order <strong>{order.number}</strong> is confirmed. Thank you for your order.</p>
+            {order.testMode && <p className="muted-note">Placed in test mode: no money was taken and nothing will ship.</p>}
             <p className="email-status" role="status">{emailStatus === 'sending' ? 'Sending your confirmation email…' : emailStatus === 'sent' ? <>We emailed a confirmation to <strong>{order.email}</strong>. Check your inbox and spam folder.</> : emailStatus === 'simulated' ? 'Email sending is not switched on for this site yet, so the email below is a preview only.' : 'We could not send the email, but your order is saved. A copy is below and in your account.'}</p>
             <div className="summary-card">
               {order.items.map((item, n) => <div className="summary-row" key={`${item.name}-${n}`}><span>{item.name} · {item.metal}{item.engraving ? ` · engraved “${item.engraving}”` : ''}</span><span>{money(item.price)}</span></div>)}
-              {order.discount > 0 && <div className="summary-row muted"><span>Discount</span><span>-{money(order.discount)}</span></div>}
               <div className="summary-row muted"><span>Shipping ({order.shippingMethod})</span><span>{order.shipping ? money(order.shipping) : 'Free'}</span></div>
               <div className="summary-row muted"><span>Estimated tax</span><span>{money(order.tax)}</span></div>
               <div className="summary-row total"><span>Total</span><span>{money(order.total)}</span></div>
               <div className="summary-row muted"><span>Paid with</span><span>{order.paidWith}</span></div>
             </div>
             {sentEmail && <div className="email-preview">
-              <div className="email-preview-head"><Mail size={15} /><strong>{emailStatus === 'sent' ? 'Copy of the email we sent' : 'Email preview'}</strong>{emailStatus !== 'sent' && <span>(not delivered. Saved in this browser)</span>}</div>
+              <div className="email-preview-head"><Mail size={15} /><strong>{emailStatus === 'sent' ? 'Copy of the email we sent' : 'Email preview'}</strong>{emailStatus !== 'sent' && <span>(not delivered. Saved in your account)</span>}</div>
               <dl><dt>To</dt><dd>{sentEmail.to}</dd><dt>Subject</dt><dd>{sentEmail.subject}</dd></dl>
               <pre className="email-body">{sentEmail.body}</pre>
             </div>}
@@ -149,6 +174,20 @@ function Checkout() {
               <Button variant="editorial" asChild><Link to="/account">View in my account <ArrowRight /></Link></Button>
               <Button variant="editorialOutline" asChild><Link to="/catalogue">Keep shopping</Link></Button>
             </div>
+          </div>
+        </main>
+      </SiteShell>
+    );
+  }
+
+  if (confirming) {
+    return (
+      <SiteShell>
+        <main className="section checkout-page">
+          <div className="confirmation">
+            <Lock className="confirmation-icon" strokeWidth={1.2} />
+            <h1 className="page-title">Confirming your payment…</h1>
+            <p className="lead" role="status">One moment. Please do not close this page.</p>
           </div>
         </main>
       </SiteShell>
@@ -173,11 +212,11 @@ function Checkout() {
   return (
     <SiteShell>
       <main className="section checkout-page">
-        <div className="eyebrow text-primary">Secure checkout (demo)</div>
+        <div className="eyebrow text-primary">Secure checkout</div>
         <h1 className="page-title">Almost yours.</h1>
-        <p className="demo-banner"><Lock size={14} /> Test mode: any card details work and nothing is charged. Please do not enter a real card number.</p>
+        {payError && <p className="pay-error" role="alert">{payError}</p>}
         <div className="checkout-grid">
-          <form onSubmit={submit} noValidate className="checkout-form" aria-label="Checkout form">
+          <form onSubmit={e => void submit(e)} noValidate className="checkout-form" aria-label="Checkout form">
             <fieldset>
               <legend>Contact</legend>
               {user ? <p className="muted-note">Checking out as {user}. Your confirmation email goes to the address below.</p> : <p className="muted-note">We send your confirmation email to this address. <Link className="text-link" to="/login">Log in</Link> to see it in your account.</p>}
@@ -202,22 +241,10 @@ function Checkout() {
               </div>
             </fieldset>
             <fieldset>
-              <legend>Payment (test mode)</legend>
-              <p className="muted-note">Like a Shopify test payment: type anything, or leave the card fields empty. Every payment is approved.</p>
-              <Field id="co-card" label="Card number (optional)" error={undefined}>
-                <input {...bind('card')} inputMode="numeric" autoComplete="off" placeholder="Any number, e.g. 1" maxLength={23} />
-              </Field>
-              <div className="field-row">
-                <Field id="co-expiry" label="Expiry (optional)" error={undefined}><input {...bind('expiry')} autoComplete="off" placeholder="Any date" maxLength={7} /></Field>
-                <Field id="co-cvc" label="CVC (optional)" error={undefined}><input {...bind('cvc')} autoComplete="off" placeholder="Any code" maxLength={4} /></Field>
-              </div>
-              <div className="promo-row">
-                <input className="field-input" aria-label="Promo code" placeholder="Promo code (try DEMO10)" value={promoInput} onChange={e => setPromoInput(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); applyPromo(); } }} />
-                <Button type="button" variant="editorialOutline" onClick={applyPromo}>Apply</Button>
-              </div>
-              {promoMsg && <p className="muted-note" role="status">{promoMsg}</p>}
+              <legend>Payment</legend>
+              <p className="muted-note"><Lock size={13} /> You will enter your card details on Stripe&rsquo;s secure payment page. We never see or store your card number.</p>
             </fieldset>
-            <Button type="submit" variant="editorial" className="place-order" disabled={processing}>{processing ? 'Processing…' : `Place order · ${money(total)}`}</Button>
+            <Button type="submit" variant="editorial" className="place-order" disabled={processing}>{processing ? 'Opening secure payment…' : `Pay ${money(total)} securely`}</Button>
           </form>
 
           <aside className="summary-card" aria-label="Order summary">
@@ -233,7 +260,6 @@ function Checkout() {
               );
             })}
             <div className="summary-row muted"><span>Subtotal</span><span>{money(subtotal)}</span></div>
-            {discount > 0 && <div className="summary-row muted"><span>Discount ({promo})</span><span>-{money(discount)}</span></div>}
             <div className="summary-row muted"><span>Shipping</span><span>{shippingCost ? money(shippingCost) : 'Free'}</span></div>
             <div className="summary-row muted"><span>Estimated tax ({Math.round(TAX_RATE * 100)}%)</span><span>{money(tax)}</span></div>
             <div className="summary-row total"><span>Total</span><span>{money(total)}</span></div>

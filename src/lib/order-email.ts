@@ -13,6 +13,9 @@ export type OrderEmailInput = {
   shipping: ShippingMethod;
   promo: string | null;
   items: { productId: ProductId; metal: Metal; engraving: string }[];
+  /** Set by the server after a verified payment. Never read from the browser. */
+  paidWith?: string;
+  testMode?: boolean;
 };
 export type EmailResult = { status: 'sent' | 'simulated' | 'failed'; message: string };
 
@@ -55,7 +58,7 @@ export function buildTrustedOrder(input: OrderEmailInput): OrderRecord {
   const totals = computeTotals(subtotal, input.promo, input.shipping);
   return {
     number: input.orderNumber, date: new Date().toISOString(), email: input.email, name: input.name, shipTo: input.shipTo,
-    shippingMethod: input.shipping, paidWith: 'Test payment', items, subtotal, ...totals,
+    shippingMethod: input.shipping, paidWith: input.paidWith ?? 'Card', testMode: input.testMode, items, subtotal, ...totals,
   };
 }
 
@@ -70,7 +73,7 @@ export function renderOrderHtml(order: OrderRecord, siteUrl: string): string {
 <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#ffffff;border:1px solid #e7e0d3;">
 <tr><td style="padding:28px 32px 8px;text-align:center;"><div style="font-size:22px;letter-spacing:2px;">perspective</div><div style="font-size:11px;letter-spacing:4px;color:#6b675d;">JEWELLERS</div></td></tr>
 <tr><td style="padding:16px 32px 0;font-size:15px;line-height:1.7;">Hi ${esc(order.name.split(' ')[0] || 'there')},<br>Thank you for your order <strong>${esc(order.number)}</strong>.</td></tr>
-<tr><td style="padding:12px 32px 0;"><div style="background:#f6f1e9;padding:10px 14px;font-size:12.5px;line-height:1.6;color:#4d4a42;">This is a test purchase from a school-project storefront. Nothing was charged and nothing will ship.</div></td></tr>
+${order.testMode ? `<tr><td style="padding:12px 32px 0;"><div style="background:#f6f1e9;padding:10px 14px;font-size:12.5px;line-height:1.6;color:#4d4a42;">This order was placed in test mode: no money was taken and nothing will ship.</div></td></tr>` : ''}
 <tr><td style="padding:16px 32px 0;font-size:14px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${items}</table></td></tr>
 <tr><td style="padding:12px 32px 0;font-size:14px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">
 ${row('Subtotal', money(order.subtotal))}${order.discount > 0 ? row('Discount', `-${money(order.discount)}`) : ''}${row(`Shipping (${order.shippingMethod})`, order.shipping ? money(order.shipping) : 'Free')}${row('Tax', money(order.tax))}${row('Total', money(order.total), true)}${row('Paid with', order.paidWith)}
@@ -81,3 +84,10 @@ ${row('Subtotal', money(order.subtotal))}${order.discount > 0 ? row('Discount', 
 </table></td></tr></table></body></html>`;
 }
 
+
+/** Input for starting a payment: the order details plus the page address, so Stripe can send the shopper back. */
+export function parseCheckoutInput(raw: unknown): OrderEmailInput & { origin: string } {
+  const base = parseOrderEmailInput(raw);
+  const origin = typeof (raw as { origin?: unknown }).origin === 'string' ? (raw as { origin: string }).origin.slice(0, 200) : '';
+  return { ...base, promo: null, origin };
+}
