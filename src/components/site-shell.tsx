@@ -5,11 +5,13 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { productDescriptions } from '@/lib/viewer-accessibility';
+import { CertBadges, CertificateButton, EcoList, ProductSpecs } from '@/components/eco-details';
 import {
   ENGRAVING_MAX, ENGRAVING_PRICE, engravingColor, engravingFonts, getFontFamily, getProduct, metalLabel, products,
   type FontId, type Metal, type ProductId,
 } from '@/lib/products';
 import { useShop } from '@/lib/shop';
+import { brand } from '@/lib/brand';
 
 const JewelryViewer = lazy(() => import('@/components/jewelry-viewer'));
 
@@ -18,21 +20,21 @@ function Wordmark({ label = 'Perspective Jewellers home' }: { label?: string }) 
 }
 
 function Header() {
-  const { theme, toggleTheme, user, bag, setBagOpen, setSearchOpen, setLoginOpen, setMenuOpen } = useShop();
+  const { theme, toggleTheme, user, bag, setBagOpen, setSearchOpen, setMenuOpen } = useShop();
   const dark = theme === 'dark';
   return (
     <header className="site-header">
       <Wordmark />
       <nav className="desktop-nav" aria-label="Main navigation">
         <Link to="/" hash="collection">The collection</Link>
-        <Link to="/" hash="learn">Learn</Link>
+        <Link to="/catalogue">Catalogue</Link>
         <Link to="/" hash="ethos">Our philosophy</Link>
         <Link to="/" hash="experience">Explore in 360°</Link>
         <Link to="/business" className="nav-business">For business</Link>
       </nav>
       <div className="nav-actions">
         <Button variant="ghost" size="icon" aria-label="Search jewellery" title="Search jewellery" onClick={() => setSearchOpen(true)}><Search strokeWidth={1.4} /></Button>
-        <Button variant="ghost" className={user ? 'account-button' : undefined} size={user ? 'default' : 'icon'} aria-label={user ? `Account: ${user}` : 'Log in'} title={user ? `Logged in as ${user}` : 'Log in'} onClick={() => setLoginOpen(true)}><User strokeWidth={1.4} />{user && <span className="account-name">{user}</span>}</Button>
+        <Button variant="ghost" className={user ? 'account-button' : undefined} size={user ? 'default' : 'icon'} aria-label={user ? `Account: ${user}` : 'Log in'} title={user ? `Logged in as ${user}` : 'Log in'} asChild><Link to={user ? '/account' : '/login'}><User strokeWidth={1.4} />{user && <span className="account-name">{user}</span>}</Link></Button>
         <Button variant="ghost" size="icon" aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'} aria-pressed={dark} title={dark ? 'Light mode' : 'Dark mode'} onClick={toggleTheme}><Moon strokeWidth={1.4} className={dark ? 'fill-current' : undefined} /></Button>
         <Button variant="ghost" size="icon" aria-label={`Shopping bag, ${bag.length} items`} title="Shopping bag" onClick={() => setBagOpen(true)}><ShoppingBag strokeWidth={1.4} />{bag.length > 0 && <span className="text-xs">{bag.length}</span>}</Button>
         <Button className="mobile-menu-button" variant="ghost" size="icon" aria-label="Open menu" onClick={() => setMenuOpen(true)}><Menu /></Button>
@@ -46,9 +48,11 @@ function Footer() {
     <footer className="footer">
       <div className="footer-top">
         <div><Wordmark label="Perspective Jewellers" /><p className="footer-tagline">For the everyday. For the earth.</p></div>
-        <div className="footer-links"><Link to="/" hash="collection">The collection</Link><Link to="/" hash="learn">Learn</Link><Link to="/" hash="ethos">Our philosophy</Link><Link to="/" hash="experience">A closer look</Link><Link to="/business">For business</Link></div>
+        <div className="footer-link-groups"><div className="footer-links"><Link to="/" hash="collection">The collection</Link><Link to="/catalogue">Catalogue</Link><Link to="/catalogue" hash="certificates">Certificates</Link><Link to="/" hash="ethos">Our philosophy</Link><Link to="/" hash="experience">A closer look</Link><Link to="/business">For business</Link></div>
+        <div className="footer-links"><Link to="/policies" hash="shipping">Shipping</Link><Link to="/policies" hash="returns">Returns</Link><Link to="/policies" hash="care">Care &amp; warranty</Link><Link to="/policies" hash="privacy">Privacy</Link><Link to="/policies" hash="terms">Terms</Link></div></div>
       </div>
-      <div className="footer-bottom"><span>© {new Date().getFullYear()} Perspective Jewellers. Thoughtfully imagined.</span><span>Concept storefront · School project · Sample products, prices and checkout · Material and impact claims pending verification</span></div>
+      <div className="footer-social" aria-label="Social media"><span>Follow us</span>{brand.socials.map(item => <a key={item.name} href={item.url} target="_blank" rel="noopener noreferrer">{item.name}</a>)}</div>
+      <div className="footer-bottom"><span>© {new Date().getFullYear()} Perspective Jewellers. Thoughtfully imagined.</span><span>Concept storefront for a school project. Sample products, prices and checkout.</span></div>
     </footer>
   );
 }
@@ -74,6 +78,13 @@ function ProductBody({ id, startMetal }: { id: ProductId; startMetal: Metal }) {
         <JewelryViewer key={id} kind={id} metal={metal} onMetalChange={setMetal} />
       </Suspense>
     </ClientOnly>
+    <div className="viewer-eco">
+      <p className="eco-badge-line">{product.ecoHeadline}</p>
+      <EcoList product={product} />
+      <CertBadges certs={product.certs} />
+      <CertificateButton product={product} />
+      <ProductSpecs product={product} />
+    </div>
     <div className="engrave">
       <div className="engrave-head">
         <label htmlFor={inputId}>Engraving <span>(optional, +${ENGRAVING_PRICE})</span></label>
@@ -145,56 +156,15 @@ function BagDialog() {
 function SearchDialog() {
   const { searchOpen, setSearchOpen, openProduct } = useShop();
   const [query, setQuery] = useState('');
-  const results = products.filter(p => `${p.name} ${p.id}`.toLowerCase().includes(query.toLowerCase()));
+  const results = products.filter(p => `${p.name} ${p.id} ${p.category} ${p.material}`.toLowerCase().includes(query.toLowerCase()));
   return (
     <Dialog open={searchOpen} onOpenChange={open => { setSearchOpen(open); if (!open) setQuery(''); }}>
       <DialogContent>
         <DialogTitle className="viewer-title">Find your everyday.</DialogTitle>
         <DialogDescription>Discover the concept collection.</DialogDescription>
-        <div className="flex items-center border-b border-border py-3 gap-3"><Search size={18} /><input autoFocus aria-label="Search collection" placeholder="Search rings, hoops, necklaces…" className="w-full bg-transparent text-sm outline-none" value={query} onChange={e => setQuery(e.target.value)} />{query && <Button variant="ghost" size="icon" aria-label="Clear search" onClick={() => setQuery('')}><X /></Button>}</div>
+        <div className="flex items-center border-b border-border py-3 gap-3"><Search size={18} /><input autoFocus aria-label="Search collection" placeholder="Search rings, earrings, bracelets…" className="w-full bg-transparent text-sm outline-none" value={query} onChange={e => setQuery(e.target.value)} />{query && <Button variant="ghost" size="icon" aria-label="Clear search" onClick={() => setQuery('')}><X /></Button>}</div>
         {results.map(p => <div className="bag-row" key={p.id}><img src={p.image} alt={productDescriptions[p.id]} /><div><h3>{p.name}</h3><p>${p.price}</p></div><Button variant="ghost" size="icon" aria-label={`Explore ${p.name}`} onClick={() => { setSearchOpen(false); openProduct(p.id); }}><ArrowRight /></Button></div>)}
-        {results.length === 0 && <p className="py-8 text-sm text-muted-foreground">No pieces found. Try “ring”, “hoops”, or “necklace”.</p>}
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function LoginDialog() {
-  const { loginOpen, setLoginOpen, user, login, logout } = useShop();
-  const [name, setName] = useState('');
-  const [error, setError] = useState('');
-  const inputId = useId();
-  const submit = (event: { preventDefault: () => void }) => {
-    event.preventDefault();
-    const clean = name.trim().replace(/\s+/g, ' ');
-    if (clean.length < 2) { setError('Please enter at least 2 characters.'); return; }
-    if (!/^[\p{L}\p{N} ._-]+$/u.test(clean)) { setError('Use letters, numbers, spaces, dots, dashes or underscores.'); return; }
-    login(clean);
-    setName(''); setError(''); setLoginOpen(false);
-    toast.success(`Welcome back, ${clean}!`);
-  };
-  return (
-    <Dialog open={loginOpen} onOpenChange={open => { setLoginOpen(open); if (!open) setError(''); }}>
-      <DialogContent>
-        {user ? <>
-          <DialogTitle className="viewer-title">Welcome back, {user}.</DialogTitle>
-          <DialogDescription>You&rsquo;re logged in on this device. This is a demo login, so there is no password and no account is created.</DialogDescription>
-          <div className="bag-actions">
-            <Button variant="editorialOutline" onClick={() => { logout(); setLoginOpen(false); toast('You have been logged out'); }}>Log out</Button>
-            <Button variant="editorial" onClick={() => setLoginOpen(false)}>Keep browsing</Button>
-          </div>
-        </> : <>
-          <DialogTitle className="viewer-title">Log in</DialogTitle>
-          <DialogDescription>Demo login: just pick a username. No password and nothing is sent anywhere.</DialogDescription>
-          <form onSubmit={submit} noValidate className="form-stack">
-            <div className="field">
-              <label htmlFor={inputId}>Username</label>
-              <input id={inputId} className="field-input" autoFocus autoComplete="username" value={name} maxLength={24} onChange={e => { setName(e.target.value); setError(''); }} aria-invalid={!!error} aria-describedby={error ? `${inputId}-error` : undefined} placeholder="e.g. Maya" />
-              {error && <p id={`${inputId}-error`} className="field-error" role="alert">{error}</p>}
-            </div>
-            <Button type="submit" variant="editorial">Log in <ArrowRight /></Button>
-          </form>
-        </>}
+        {results.length === 0 && <p className="py-8 text-sm text-muted-foreground">No pieces found. Try “ring”, “earrings”, or “bracelet”.</p>}
       </DialogContent>
     </Dialog>
   );
@@ -236,7 +206,7 @@ function SuggestDialog() {
 }
 
 function MenuDialog() {
-  const { menuOpen, setMenuOpen, setLoginOpen, setSuggestOpen, user } = useShop();
+  const { menuOpen, setMenuOpen, setSuggestOpen, user } = useShop();
   const close = () => setMenuOpen(false);
   return (
     <Dialog open={menuOpen} onOpenChange={setMenuOpen}>
@@ -245,12 +215,12 @@ function MenuDialog() {
         <DialogDescription>For the everyday. For the earth.</DialogDescription>
         <nav className="mobile-nav">
           <Link to="/" hash="collection" onClick={close}>The collection</Link>
-          <Link to="/" hash="learn" onClick={close}>Learn about materials</Link>
+          <Link to="/catalogue" onClick={close}>Catalogue</Link>
           <Link to="/" hash="ethos" onClick={close}>Our philosophy</Link>
           <Link to="/" hash="experience" onClick={close}>Explore in 360°</Link>
           <Link to="/business" onClick={close}>For business</Link>
           <button type="button" onClick={() => { close(); setSuggestOpen(true); }}>Suggest me a piece</button>
-          <button type="button" onClick={() => { close(); setLoginOpen(true); }}>{user ? `Account (${user})` : 'Log in'}</button>
+          <Link to={user ? '/account' : '/login'} onClick={close}>{user ? `Account (${user})` : 'Log in'}</Link>
         </nav>
       </DialogContent>
     </Dialog>
@@ -267,7 +237,6 @@ export function SiteShell({ children }: { children: ReactNode }) {
     <ProductDialog />
     <BagDialog />
     <SearchDialog />
-    <LoginDialog />
     <SuggestDialog />
     <MenuDialog />
   </>;

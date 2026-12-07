@@ -11,8 +11,10 @@ type ViewTarget = { id: ProductId; metal: Metal } | null;
 type ShopContext = {
   theme: Theme;
   toggleTheme: () => void;
+  /** Display name taken from the login email, e.g. maya@x.com becomes Maya. */
   user: string | null;
-  login: (name: string) => void;
+  email: string | null;
+  login: (email: string) => void;
   logout: () => void;
   bag: BagItem[];
   addToBag: (item: NewBagItem) => void;
@@ -22,8 +24,6 @@ type ShopContext = {
   subtotal: number;
   bagOpen: boolean;
   setBagOpen: (open: boolean) => void;
-  loginOpen: boolean;
-  setLoginOpen: (open: boolean) => void;
   searchOpen: boolean;
   setSearchOpen: (open: boolean) => void;
   menuOpen: boolean;
@@ -38,8 +38,13 @@ type ShopContext = {
 const Ctx = createContext<ShopContext | null>(null);
 
 const THEME_KEY = 'pj-theme';
-const USER_KEY = 'pj-user';
+const USER_KEY = 'pj-email';
 const BAG_KEY = 'pj-bag';
+
+export const nameFromEmail = (email: string) => {
+  const local = (email.split('@')[0] ?? '').replace(/[._-]+/g, ' ').trim();
+  return local ? local.replace(/\b\p{L}/gu, c => c.toUpperCase()) : 'Friend';
+};
 
 const read = (key: string) => {
   try { return window.localStorage.getItem(key); } catch { return null; }
@@ -56,11 +61,10 @@ const isBagItem = (value: unknown): value is BagItem => {
 
 export function ShopProvider({ children }: { children: ReactNode }) {
   const [theme, setTheme] = useState<Theme>('light');
-  const [user, setUser] = useState<string | null>(null);
+  const [email, setEmail] = useState<string | null>(null);
   const [bag, setBag] = useState<BagItem[]>([]);
   const [hydrated, setHydrated] = useState(false);
   const [bagOpen, setBagOpen] = useState(false);
-  const [loginOpen, setLoginOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [suggestOpen, setSuggestOpen] = useState(false);
@@ -69,7 +73,8 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   // Load saved state once the browser is available (keeps server and first client render identical).
   useEffect(() => {
     setTheme(document.documentElement.classList.contains('dark') ? 'dark' : 'light');
-    setUser(read(USER_KEY));
+    const saved = read(USER_KEY);
+    setEmail(saved && saved.includes('@') ? saved : null);
     try {
       const parsed: unknown = JSON.parse(read(BAG_KEY) ?? '[]');
       if (Array.isArray(parsed)) setBag(parsed.filter(isBagItem));
@@ -88,8 +93,9 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const login = useCallback((name: string) => { setUser(name); write(USER_KEY, name); }, []);
-  const logout = useCallback(() => { setUser(null); write(USER_KEY, null); }, []);
+  const login = useCallback((address: string) => { const clean = address.trim().toLowerCase(); setEmail(clean); write(USER_KEY, clean); }, []);
+  const logout = useCallback(() => { setEmail(null); write(USER_KEY, null); }, []);
+  const user = email ? nameFromEmail(email) : null;
 
   const addToBag = useCallback((item: NewBagItem) => {
     const uid = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
@@ -104,8 +110,8 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   const closeProduct = useCallback(() => setViewing(null), []);
 
   const value: ShopContext = {
-    theme, toggleTheme, user, login, logout, bag, addToBag, removeFromBag, clearBag, itemPrice, subtotal,
-    bagOpen, setBagOpen, loginOpen, setLoginOpen, searchOpen, setSearchOpen, menuOpen, setMenuOpen,
+    theme, toggleTheme, user, email, login, logout, bag, addToBag, removeFromBag, clearBag, itemPrice, subtotal,
+    bagOpen, setBagOpen, searchOpen, setSearchOpen, menuOpen, setMenuOpen,
     suggestOpen, setSuggestOpen, viewing, openProduct, closeProduct,
   };
 

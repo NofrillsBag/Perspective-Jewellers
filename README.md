@@ -22,3 +22,15 @@ cd <repository-name>
 npm i
 npm run dev
 ```
+
+## Order confirmation emails (real, via Gmail)
+
+Checkout calls a server function (`src/lib/mailer.functions.ts`) that sends the confirmation from a Gmail account using nodemailer.
+
+1. On the Gmail account, turn on 2-Step Verification, then create an App password at https://myaccount.google.com/apppasswords.
+2. Locally: copy `.env.example` to `.env.local`, fill in `GMAIL_USER` and `GMAIL_APP_PASSWORD`, run `npm install`, then restart `npm run dev`.
+3. On Vercel: add `GMAIL_USER`, `GMAIL_APP_PASSWORD` and `SITE_URL` under Settings, Environment Variables, then redeploy.
+
+Gmail allows roughly 500 emails a day, and messages come from the Gmail address itself.
+Without these variables the site still works: checkout shows a preview email and saves it to the account page instead.
+The server validates all input, recomputes prices from the catalogue, escapes all text in the HTML email, and rate-limits each recipient.

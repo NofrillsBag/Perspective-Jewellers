@@ -4,13 +4,14 @@ import { ArrowRight, BadgeCheck, BarChart3, Boxes, Check, FileText, Mail, MapPin
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { SiteShell } from '@/components/site-shell';
+import { engravingColor, getProduct, metalLabel, type Metal, type ProductId } from '@/lib/products';
 
-const ShirtViewer = lazy(() => import('@/components/shirt-viewer'));
+const JewelryViewer = lazy(() => import('@/components/jewelry-viewer'));
 
 export const Route = createFileRoute('/business')({
   head: () => ({ meta: [
     { title: 'Perspective 360° for Business — Perspective Jewellers' },
-    { name: 'description', content: 'Sell every angle. Perspective Jewellers builds interactive 360° product views for brands. See a live shirt demo, sample pricing, contract terms, guarantees and contacts.' },
+    { name: 'description', content: 'Sell every angle. Perspective Jewellers builds interactive 360° product views for brands. See a live jewellery demo, sample pricing, contract terms, guarantees and contacts.' },
     { property: 'og:title', content: 'Perspective 360° for Business' },
     { property: 'og:description', content: 'Interactive panoramic product views for your online store. Sample pricing, terms and guarantees.' },
     { property: 'og:type', content: 'website' },
@@ -19,13 +20,7 @@ export const Route = createFileRoute('/business')({
   component: Business,
 });
 
-const fabrics = [
-  { id: 'chalk', name: 'Chalk', token: '--fabric-chalk' },
-  { id: 'olive', name: 'Olive', token: '--fabric-olive' },
-  { id: 'clay', name: 'Clay', token: '--fabric-clay' },
-  { id: 'charcoal', name: 'Charcoal', token: '--fabric-charcoal' },
-  { id: 'navy', name: 'Navy', token: '--fabric-navy' },
-] as const;
+const demoPieces: ProductId[] = ['ring', 'gemring', 'bracelet', 'pendant', 'earrings'];
 
 const steps = [
   { icon: Boxes, title: '1. Send us the product', copy: 'Ship a sample or share photos and measurements. We build a clean 3D model of it.' },
@@ -35,7 +30,7 @@ const steps = [
 
 const tiers = [
   { name: 'Starter', price: '$29', unit: 'per product', note: 'Minimum 10 products', features: ['360° spin, zoom and pause', 'One colour or finish option', 'Embed snippet for any website', '2 rounds of revisions'], featured: false },
-  { name: 'Studio', price: '$24', unit: 'per product + $99/mo hosting', note: 'Up to 100 products', features: ['Everything in Starter', 'Colour and finish switcher', 'Custom text or logo preview', 'Monthly view analytics'], featured: true },
+  { name: 'Studio', price: '$24', unit: 'per product + $99/mo hosting', note: 'Up to 100 products', features: ['Everything in Starter', 'Colour and finish switcher', 'Custom engraving or logo preview', 'Monthly view analytics'], featured: true },
   { name: 'Enterprise', price: 'Custom', unit: 'volume pricing', note: '100+ products', features: ['Everything in Studio', 'Store platform integration', 'Dedicated account manager', 'Priority turnaround'], featured: false },
 ];
 
@@ -56,7 +51,8 @@ const guarantees = [
 ];
 
 function Business() {
-  const [fabric, setFabric] = useState<typeof fabrics[number]>(fabrics[1]);
+  const [piece, setPiece] = useState<ProductId>('ring');
+  const [metal, setMetal] = useState<Metal>('gold');
   const [logo, setLogo] = useState('YOUR BRAND');
   const logoId = useId();
   const contactId = useId();
@@ -81,20 +77,23 @@ function Business() {
         <div className="business-hero-copy">
           <div className="eyebrow text-primary">Perspective 360° for business</div>
           <h1 className="page-title">Sell every angle.</h1>
-          <p className="lead">Shoppers buy what they can see. Our panoramic viewer lets customers turn, zoom and customise your product on your own website. Try it on the sample shirt.</p>
+          <p className="lead">Shoppers buy what they can see. Our panoramic viewer lets customers turn, zoom and customise your product on your own website. Try it on the sample jewellery.</p>
           <div className="hero-buttons"><Button variant="editorial" onClick={() => document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' })}>See pricing <ArrowRight strokeWidth={1.4} /></Button><a href="#contact" className="text-link">Talk to us</a></div>
         </div>
         <div className="business-demo">
-          <ClientOnly fallback={<div className="viewer-loading">Preparing the shirt…</div>}>
-            <Suspense fallback={<div className="viewer-loading">Preparing the shirt…</div>}>
-              <ShirtViewer fabricToken={fabric.token} fabricName={fabric.name} logo={logo} />
+          <div className="piece-picker" role="group" aria-label="Choose a sample piece">
+            {demoPieces.map(id => <button key={id} type="button" className="filter-chip" aria-pressed={piece === id} onClick={() => setPiece(id)}>{getProduct(id).name.replace('The ', '')}</button>)}
+          </div>
+          <ClientOnly fallback={<div className="viewer-loading">Preparing the jewellery…</div>}>
+            <Suspense fallback={<div className="viewer-loading">Preparing the jewellery…</div>}>
+              <JewelryViewer key={piece} kind={piece} metal={metal} onMetalChange={setMetal} />
             </Suspense>
           </ClientOnly>
           <div className="demo-controls">
-            <div className="metal-options"><span className="text-xs text-muted-foreground mr-3">Fabric</span>{fabrics.map(f => <Button key={f.id} type="button" className="metal-swatch" style={{ background: `var(${f.token})` }} aria-label={`${f.name} fabric`} title={f.name} aria-pressed={fabric.id === f.id} onClick={() => setFabric(f)} />)}</div>
-            <div className="demo-logo"><label htmlFor={logoId}>Print a logo</label><input id={logoId} className="field-input" maxLength={14} value={logo} onChange={e => setLogo(e.target.value)} placeholder="YOUR BRAND" /></div>
+            <div className="demo-logo"><label htmlFor={logoId}>Engrave your brand</label><input id={logoId} className="field-input" maxLength={14} value={logo} onChange={e => setLogo(e.target.value)} placeholder="YOUR BRAND" /></div>
+            <div className="engrave-plate" aria-label={`Engraving preview: ${logo || 'YOUR BRAND'}, in ${metalLabel[metal]}`}><span className="engrave-text" style={{ color: engravingColor[metal] }}>{logo || 'YOUR BRAND'}</span><small>{metalLabel[metal]} finish</small></div>
           </div>
-          <p className="demo-note">Illustrative sample model. Your product would be modelled from your own photos and measurements.</p>
+          <p className="demo-note">Illustrative sample models. Your product would be modelled from your own photos and measurements.</p>
         </div>
       </section>
 

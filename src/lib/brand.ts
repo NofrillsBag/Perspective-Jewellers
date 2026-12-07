@@ -17,7 +17,7 @@ export const brand = {
   disclosures: [
     'Perspective Jewellers is a concept storefront made for a school project.',
     'Products, prices and the checkout are samples. No real orders are taken and no payment is processed.',
-    'We hold no certifications yet. Any certificate will be shown only once it is verified.',
+    'Certifications shown on products are samples for this project. Real ones would be verified before launch.',
     'Material and impact claims are goals, pending verification by suppliers.',
     '3D models are illustrative and are not manufacturing specifications.',
     'No donations are made or implied by this demo.',

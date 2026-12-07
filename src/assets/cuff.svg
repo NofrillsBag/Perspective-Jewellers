@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="Sculpted open cuff bracelet on stone"><defs>
+<radialGradient id="bg" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#efe6d6"/><stop offset="1" stop-color="#cfc2ac"/></radialGradient>
+<linearGradient id="m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#f4f4f2"/><stop offset=".7" stop-color="#c3c5c6"/><stop offset="1" stop-color="#8d9194"/></linearGradient>
+<linearGradient id="m2" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f4f2"/><stop offset=".5" stop-color="#8d9194"/><stop offset="1" stop-color="#c3c5c6"/></linearGradient>
+<radialGradient id="gem" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#9fe3b5"/><stop offset=".5" stop-color="#2f8f5b"/><stop offset="1" stop-color="#14502f"/></radialGradient>
+<radialGradient id="pearl" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#ebe3d6"/><stop offset="1" stop-color="#b9ad9a"/></radialGradient>
+<filter id="sh" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="18" stdDeviation="16" flood-color="#3b2f1c" flood-opacity=".35"/></filter>
+<filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 .3  0 0 0 0 .25  0 0 0 0 .18  0 0 0 .09 0"/></filter>
+</defs>
+<rect width="1024" height="1024" fill="url(#bg)"/><rect width="1024" height="1024" filter="url(#grain)"/>
+<ellipse cx="512" cy="900" rx="420" ry="60" fill="#8f7f66" opacity=".18"/>
+<g filter="url(#sh)"><path d="M250 600 C250 330 420 250 512 250 C660 250 780 380 780 600" fill="none" stroke="url(#m)" stroke-width="74" stroke-linecap="round"/><path d="M250 600 C250 330 420 250 512 250 C660 250 780 380 780 600" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="10" transform="translate(0,-22)"/><path d="M512 205 C480 260 480 320 512 380" stroke="#8a6616" stroke-opacity=".35" stroke-width="5" fill="none"/></g></svg>
