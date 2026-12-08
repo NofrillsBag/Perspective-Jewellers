@@ -6,7 +6,7 @@ export type ProductDetail = { metal: string; stone: string; finish: string; sizi
 const vermeilCare = ['Remove before water, sleep and exercise', 'Wipe with a soft dry cloth. Do not scrub', 'Keep in the pouch away from perfume'];
 const silverCare = ['Remove before swimming and cleaning', 'Polish with a silver cloth to remove tarnish', 'Store in the anti-tarnish pouch'];
 
-const vermeil = '925 recycled sterling silver with a 2.5 micron 18k gold layer (vermeil)';
+const vermeil = '925 recycled sterling silver with a 2.5 micron 18k gold layer (gold over silver)';
 const silver = '925 recycled sterling silver';
 const ringSizing = 'US/CA sizes 5 to 9 including half sizes. Free size exchange within 30 days. Use our printable ring sizer or measure a ring you own.';
 

@@ -2,7 +2,7 @@ export type LearnCard = { title: string; tagline: string; points: string[] };
 
 export const materials: LearnCard[] = [
   {
-    title: 'Gold vermeil',
+    title: 'Gold vermeil (gold over silver)',
     tagline: 'Our collection finish',
     points: [
       'Real gold layered over sterling silver',
@@ -82,7 +82,7 @@ export const certificates: LearnCard[] = [
   },
   {
     title: 'RJC certified',
-    tagline: 'Responsible Jewellery Council',
+    tagline: 'Outside ethical audit',
     points: [
       'Industry standard for ethical and environmental practice',
       'Companies are audited by an outside party',
@@ -92,7 +92,7 @@ export const certificates: LearnCard[] = [
   },
   {
     title: 'Fairmined / Fairtrade Gold',
-    tagline: 'Fairer mining',
+    tagline: 'Fair pay for miners',
     points: [
       'Gold from certified small-scale miners',
       'Miners get a fair price plus a community premium',
@@ -102,7 +102,7 @@ export const certificates: LearnCard[] = [
   },
   {
     title: 'Recycled content (SCS)',
-    tagline: 'Checks the "recycled" claim',
+    tagline: 'Proof of reused metal',
     points: [
       'An independent check that metal really is recycled',
       'States how much of it is recycled',
@@ -112,7 +112,7 @@ export const certificates: LearnCard[] = [
   },
   {
     title: 'GIA report',
-    tagline: 'For diamonds and gemstones',
+    tagline: 'Independent gem check',
     points: [
       'Independent lab grading of a single stone',
       'Covers cut, colour, clarity and carat',
@@ -122,7 +122,7 @@ export const certificates: LearnCard[] = [
   },
   {
     title: 'Kimberley Process',
-    tagline: 'Conflict-free rough diamonds',
+    tagline: 'Blocks conflict diamonds',
     points: [
       'A UN-backed scheme to block "conflict" diamonds',
       'Covers rough diamonds only',
@@ -132,7 +132,7 @@ export const certificates: LearnCard[] = [
   },
   {
     title: 'B Corp',
-    tagline: 'About the company, not the piece',
+    tagline: 'Good company check',
     points: [
       'Scores a whole business on people and planet',
       'Re-assessed every few years',

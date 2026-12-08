@@ -57,7 +57,7 @@ function Catalogue() {
     <main className="section catalogue">
       <div className="section-heading">
         <div><div className="eyebrow text-primary">The catalogue</div><h1 className="page-title">Every piece, in detail.</h1></div>
-        <p className="learn-intro">Each piece lists how it is eco-friendly, its metal, stone, sizing and care, and which certifications apply.</p>
+        <p className="learn-intro">Each piece lists how it is eco-friendly, its metal, stone, sizing and care, and which certifications apply. <strong>Below explains certain terms in detail.</strong></p>
       </div>
       <p className="demo-banner"><Info size={14} /> Concept storefront: certifications shown are samples for this school project and would need verifying before a real launch.</p>
 
@@ -92,7 +92,7 @@ function Catalogue() {
 
       <section className="certificates" id="certificates" aria-labelledby="certs-h">
         <h2 id="certs-h">Certificates &amp; guarantees</h2>
-        <p className="learn-intro">What each badge on a product means, and how many of our pieces carry it. Sample certifications for this concept project.</p>
+        <p className="learn-intro">Gold vermeil means gold over silver. <strong>Below explains certain terms in detail.</strong> Each badge's plain meaning and how many pieces carry it. Sample certifications for this concept project.</p>
         <div className="cert-grid">
           {(Object.keys(certInfo) as CertId[]).map(id => (
             <div className="cert-card" key={id}>

@@ -18,12 +18,12 @@ export type CertId = 'hallmark' | 'rjc' | 'scs' | 'fairmined' | 'lab' | 'plastic
 
 /** Sample certifications. Shown for the concept storefront only; each one must be verified before a real launch. */
 export const certInfo: Record<CertId, { label: string; detail: string }> = {
-  hallmark: { label: 'Hallmarked 925', detail: 'Metal purity stamp on every piece' },
-  rjc: { label: 'RJC Chain of Custody', detail: 'Metal tracked back to its source by an outside audit' },
-  scs: { label: 'SCS Recycled Content', detail: 'Independent check that the metal is recycled' },
-  fairmined: { label: 'Fairmined Gold', detail: 'Gold from certified small-scale miners' },
-  lab: { label: 'Lab-grown report', detail: 'Stone grading report with a checkable number' },
-  plastic: { label: 'Plastic-free packaging', detail: 'Recycled card box, no plastic wrap' },
+  hallmark: { label: 'Hallmarked 925', detail: 'Proof of metal purity' },
+  rjc: { label: 'RJC Chain of Custody', detail: 'Tracked metal source' },
+  scs: { label: 'SCS Recycled Content', detail: 'Proof of recycled metal' },
+  fairmined: { label: 'Fairmined Gold', detail: 'Fair pay for miners' },
+  lab: { label: 'Lab-grown report', detail: 'Checked lab-made stone' },
+  plastic: { label: 'Plastic-free packaging', detail: 'No plastic wrap' },
 };
 
 export type Product = {
