@@ -38,6 +38,16 @@ function Index() {
     <main>
       <section className="hero">
         <img src={hero} alt="Sculptural gold rings and a delicate bracelet, worn in the warmth of natural sunlight" className="hero-photo" width={1920} height={1024} fetchPriority="high" />
+        <div className="hero-video">
+          <iframe
+            src="https://www.youtube-nocookie.com/embed/OyGFBBP3Hj8"
+            title="Perspective Jewellers video"
+            loading="lazy"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            referrerPolicy="strict-origin-when-cross-origin"
+            allowFullScreen
+          />
+        </div>
         <div className="hero-content"><div className="eyebrow">Beautiful by nature. Considered by design.</div><h1>Jewellery,<br /><em>naturally.</em></h1><p className="hero-copy">Little pieces of the earth. Made to become<br className="hidden sm:block" /> a part of your everyday.</p><div className="hero-buttons"><Button variant="editorial" onClick={explore}>Discover the collection <ArrowRight strokeWidth={1.4} /></Button><a href="#ethos" className="text-link">Our story <MoveUpRight size={13} /></a></div></div>
         <div className="hero-caption"><Leaf strokeWidth={1.2} /> A more thoughtful kind of shine.</div>
       </section>

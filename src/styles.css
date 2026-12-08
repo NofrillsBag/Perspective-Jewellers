@@ -79,6 +79,8 @@ button,a { touch-action: manipulation; }
 .mobile-menu-button { display: none; }
 .hero { position: relative; min-height: 580px; height: min(650px, 49vw); overflow: hidden; }
 .hero-photo { position: absolute; width: 100%; height: 100%; object-fit: cover; object-position: center; }
+.hero-video { position: absolute; z-index: 2; right: 6%; bottom: 25px; width: min(300px, 24vw); height: min(520px, calc(49vw - 50px)); min-height: 440px; overflow: hidden; border: 1px solid var(--border); background: var(--background); box-shadow: 0 12px 35px oklch(0.2 0.02 60 / .16); }
+.hero-video iframe { width: 100%; height: 100%; border: 0; display: block; }
 .hero-content { position: relative; z-index: 2; padding: 82px 0 80px 8.2%; max-width: 640px; }
 .eyebrow { font-size: 10px; text-transform: uppercase; font-weight: 500; line-height: 1.6; }
 .hero h1 { font-family: var(--font-display); font-size: 84px; line-height: 1.02; margin: 24px 0; font-weight: 400; }
@@ -181,6 +183,7 @@ button,a { touch-action: manipulation; }
  .mobile-menu-button { display: inline-flex; }
  .hero { min-height: 660px; height: auto; }
  .hero-photo { object-position: 66% bottom; height: 390px; bottom: 0; }
+ .hero-video { width: 210px; height: 390px; min-height: 0; right: 5%; bottom: 15px; }
  .hero-content { padding: 30px 7% 0; max-width: 100%; }
  .hero h1 { font-size: 59px; margin: 17px 0; }
  .hero-copy { max-width: 290px; font-size: 12px; margin-bottom: 22px; }

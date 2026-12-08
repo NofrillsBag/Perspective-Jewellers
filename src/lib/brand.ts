@@ -29,7 +29,7 @@ export const brand = {
   // To add another one, copy a line and change the name and url.
   socials: [
     { name: 'Instagram', url: 'https://www.instagram.com' },
-    { name: 'YouTube', url: 'https://www.youtube.com' },
+    { name: 'YouTube', url: 'https://www.youtube.com/@PerspectiveJewellers' },
     { name: 'Twitter', url: 'https://twitter.com' },
   ],
 };
